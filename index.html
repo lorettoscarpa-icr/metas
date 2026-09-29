@@ -2644,6 +2644,31 @@ function diasTrabalhadosGlobal(){
   return datas.size;
 }
 
+// ══ DIAS QUE AINDA RESTAM NO MÊS ══
+// Conta no calendário, de hoje até o último dia do mês: fora domingos, fora os
+// dias já marcados como especiais (feriado/folga) e fora os que já foram
+// lançados — esses últimos já entraram em diasTrabalhadosGlobal().
+// Antes isso era "diasUteis configurado − dias lançados", o que errava sempre
+// que o mês tinha mais (ou menos) dias de venda do que os 26 da configuração:
+// em 29/09, com 25 dias lançados e diasUteis=26, dizia 1 dia restante quando
+// ainda faltavam hoje e amanhã. Só faz sentido no mês corrente.
+function diasRestantesMes(){
+  const h = new Date();
+  const ano = h.getFullYear(), mes = h.getMonth()+1;
+  const ultimoDia = new Date(ano, mes, 0).getDate();
+  const fora = new Set();
+  VENDEDORAS.map(v=>v.id).concat(ARQUIVADAS).forEach(id=>{
+    histAtualCache(id).forEach(d=>{ if(d.data) fora.add(d.data); });
+  });
+  let n = 0;
+  for(let dia = h.getDate(); dia <= ultimoDia; dia++){
+    if(new Date(ano, mes-1, dia).getDay() === 0) continue;   // domingo
+    if(fora.has(String(dia).padStart(2,'0')+'/'+String(mes).padStart(2,'0'))) continue;
+    n++;
+  }
+  return n;
+}
+
 // ══ MAPEAMENTO EMAIL → VENDEDORA ══
 const EMAIL_MAP = {
   'ialeylorettoscarpa@gmail.com':     'Ialey',
@@ -3029,22 +3054,23 @@ function renderCats(ag,cfg,isG){
   const mesEhAtual=(anoAtivo===anoHoje && mesAtivo===mesHoje);
   let diasPassados;
   if(mesEhAtual){
-    diasPassados=Math.min(diasTrabalhadosGlobal(),diasUteis);
+    diasPassados=diasTrabalhadosGlobal();
   } else {
     diasPassados=diasUteis;
   }
-  const diasRestantes=Math.max(diasUteis-diasPassados,1);
+  // No mês corrente o que resta vem do calendário, não da configuração.
+  const diasFaltam=mesEhAtual?diasRestantesMes():Math.max(diasUteis-diasPassados,0);
+  const diasRestantes=Math.max(diasFaltam,1);
 
   // Selo de dias no cabeçalho da seção. O número exibido pode ser 0 — o
   // diasRestantes acima é travado em 1 só pra não dividir por zero no ritmo.
   const elDias=document.getElementById('slbl-dias');
   if(elDias){
-    const diasFaltam=Math.max(diasUteis-diasPassados,0);
     elDias.innerHTML = mesEhAtual
       ? `<span class="slbl-dias${diasFaltam<=3?' urg':''}"><b>${diasFaltam}</b>`
         +`<span class="longo">${diasFaltam===1?'dia útil restante':'dias úteis restantes'}</span>`
         +`<span class="curto">${diasFaltam===1?'dia restante':'dias restantes'}</span>`
-        +`<i>· ${diasPassados} de ${diasUteis} já trabalhados</i></span>`
+        +`<i>· ${diasPassados} de ${diasPassados+diasFaltam} dias do mês</i></span>`
       : '';
   }
 
@@ -3603,8 +3629,8 @@ function renderMetasIndividuais(){
   const mesHoje = hoje_calc.getMonth()+1;
   const anoHoje = hoje_calc.getFullYear();
   const mesEhAtual = (anoAtivo===anoHoje && mesAtivo===mesHoje);
-  const diasPassados = mesEhAtual ? Math.min(diasTrabalhadosGlobal(),diasUteis) : diasUteis;
-  const diasRestantes = Math.max(diasUteis - diasPassados, 1);
+  const diasPassados = mesEhAtual ? diasTrabalhadosGlobal() : diasUteis;
+  const diasRestantes = Math.max(mesEhAtual ? diasRestantesMes() : (diasUteis-diasPassados), 1);
 
   // Coleta {ant*, atu*} para um alvo:
   // 'equipe' = soma de todas vendedoras | id de vendedora = só ela.
