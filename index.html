@@ -1103,6 +1103,8 @@ main{max-width:960px;margin:0 auto;padding:32px 24px 80px;}
 .cal-dia.esp{background:rgba(201,168,76,.22);border-color:var(--oud);color:var(--ou2);}
 .cal-dia.pend{background:rgba(255,255,255,.06);border-color:var(--oud2);color:var(--cr2);}
 .cal-dia.fut{opacity:.28;cursor:default;}
+.cal-dia.dom{background:transparent;border-style:dashed;border-color:rgba(255,255,255,.10);
+  color:var(--cr3);opacity:.45;cursor:not-allowed;}
 .cal-dia.sel{outline:2px solid var(--ou);outline-offset:1px;}
 .cal-dia:not(:disabled):hover{border-color:var(--ou);transform:translateY(-1px);}
 .cal-dia:focus-visible{outline:2px solid var(--ou);outline-offset:1px;}
@@ -1113,12 +1115,15 @@ main{max-width:960px;margin:0 auto;padding:32px 24px 80px;}
 .cal-leg i.ok{background:rgba(78,158,78,.45);border-color:rgba(109,191,109,.6);}
 .cal-leg i.esp{background:rgba(201,168,76,.22);border-color:var(--oud);}
 .cal-leg i.pend{background:rgba(255,255,255,.06);}
+.cal-leg i.dom{background:transparent;border-style:dashed;border-color:rgba(255,255,255,.18);}
 
 body.light-mode .cal-lanc{background:rgba(255,255,255,.4);}
 body.light-mode .cal-dia.ok{background:#2e6e2e;border-color:#2e6e2e;color:#fff;}
 body.light-mode .cal-leg i.ok{background:#2e6e2e;border-color:#2e6e2e;}
 body.light-mode .cal-dia.pend{background:rgba(14,26,8,.06);}
 body.light-mode .cal-leg i.pend{background:rgba(14,26,8,.06);}
+body.light-mode .cal-leg i.dom{border-color:rgba(14,26,8,.22);}
+body.light-mode .cal-dia.dom{border-color:rgba(14,26,8,.18);}
 body.light-mode .cal-resumo.ok{color:#2e6e2e;}
 
 @media(max-width:640px){
@@ -3228,6 +3233,11 @@ async function registrarDia(){
     inicializarDataLancamento();
     return;
   }
+  // A loja não abre no domingo — não há venda para lançar nem dia a marcar.
+  if(new Date(anoAtivo, mm-1, dd).getDay()===0){
+    toast('⚠ A loja não abre no domingo — escolha outra data.');
+    return;
+  }
   // ── TRAVA: não registrar em mês já fechado (já lançou vendas em mês posterior) ──
   if(await mesFechadoPorPosterior(usuario, anoAtivo, mesAtivo)){ mostrarMesFechado(); return; }
   const reg={data:dt};
@@ -4466,6 +4476,11 @@ async function registrarMaiorVenda(){
 
   // Valida que a data pertence ao mês ativo
   const [y,m,d] = dataStr.split('-').map(Number);
+  // A loja não abre no domingo — a venda não pode ter sido nesse dia.
+  if(new Date(y, m-1, d).getDay()===0){
+    toast('⚠ A loja não abre no domingo — confira a data da venda.');
+    return;
+  }
   if(m !== mesAtivo || y !== anoAtivo){
     toast(`⚠ Data inválida — use uma data de ${MESES_NOMES[mesAtivo-1]} ${anoAtivo}.`);
     const mvInp=document.getElementById('mv-data');
@@ -5490,13 +5505,18 @@ function renderCalendarioLanc(){
   let lancados=0, especiais=0, pendentes=0;
   for(let d=1;d<=totalDias;d++){
     const reg=porDia[d], futuro=d>ultimoClicavel;
+    // Domingo a loja não abre: fica fechado, não é clicável e não entra na
+    // conta de "falta lançar" — senão o calendário cobraria um dia inexistente.
+    const domingo=new Date(anoAtivo,mesAtivo-1,d).getDay()===0;
     let cls='pend', titulo='ainda não lançado';
-    if(reg && reg.especial){ cls='esp'; especiais++; titulo=reg.especial.toLowerCase(); }
+    if(domingo && !reg){ cls='dom'; titulo='loja fechada'; }
+    else if(reg && reg.especial){ cls='esp'; especiais++; titulo=reg.especial.toLowerCase(); }
     else if(reg){ cls='ok'; lancados++; titulo='lançado'; }
     else if(futuro){ cls='fut'; titulo='ainda não chegou'; }
     else pendentes++;
     if(d===diaSel) cls+=' sel';
-    cels+=`<button class="cal-dia ${cls}" ${futuro?'disabled':`onclick="selecionarDiaLanc(${d})"`}
+    const travado=futuro||domingo;
+    cels+=`<button class="cal-dia ${cls}" ${travado?'disabled':`onclick="selecionarDiaLanc(${d})"`}
       title="${String(d).padStart(2,'0')}/${String(mesAtivo).padStart(2,'0')} · ${titulo}">${d}</button>`;
   }
 
@@ -5518,6 +5538,7 @@ function renderCalendarioLanc(){
       <span><i class="ok"></i>Lançado (${lancados})</span>
       <span><i class="esp"></i>Dia especial (${especiais})</span>
       <span><i class="pend"></i>Falta lançar (${pendentes})</span>
+      <span><i class="dom"></i>Domingo · fechado</span>
     </div>`;
 }
 
@@ -5533,6 +5554,8 @@ function inicializarDataLancamento(){
     inp.max=`${anoHoje}-${String(mesHoje).padStart(2,'0')}-${String(diaHoje).padStart(2,'0')}`;
     // Padrão: dia anterior (vendedoras sempre registram o dia passado)
     const ontem=new Date(d); ontem.setDate(ontem.getDate()-1);
+    // Domingo a loja fecha: volta mais um dia para cair no sábado.
+    if(ontem.getDay()===0) ontem.setDate(ontem.getDate()-1);
     const dOntem=ontem.getDate(), mOntem=ontem.getMonth()+1, aOntem=ontem.getFullYear();
     // Se ontem ainda está no mês ativo, usar ontem; senão usar hoje
     if(mOntem===mesAtivo && aOntem===anoAtivo){
