@@ -1664,6 +1664,17 @@ svg{display:inline-block;vertical-align:middle;}
   #menu-pptx{max-width:calc(100vw - 28px);}
   .bsm{padding:6px 11px;letter-spacing:1.4px;}
 }
+/* ── Modo apresentação na tela (slides do pptx em HTML, palco 1280×720 escalado) ── */
+#apresentacao-tela{position:fixed;inset:0;z-index:5000;background:#000;overflow:hidden;outline:none;touch-action:pan-y;user-select:none;}
+#apresentacao-tela .slide-ap{display:none;position:absolute;left:50%;top:50%;width:1280px;height:720px;overflow:hidden;transform:translate(-50%,-50%) scale(var(--ap-k,1));font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif;line-height:1.15;}
+#apresentacao-tela .slide-ap.ativo{display:block;}
+#apresentacao-tela .ap-i{position:absolute;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:break-word;}
+#apresentacao-tela .ap-btn{position:absolute;z-index:2;background:rgba(0,0,0,.35);color:#C9A84C;border:1px solid rgba(201,168,76,.5);border-radius:50%;width:44px;height:44px;font-size:22px;line-height:1;cursor:pointer;opacity:.55;transition:opacity .2s;}
+#apresentacao-tela .ap-btn:hover{opacity:1;}
+#apresentacao-tela .ap-x{top:12px;right:12px;}
+#apresentacao-tela .ap-ant{left:12px;top:50%;transform:translateY(-50%);}
+#apresentacao-tela .ap-prox{right:12px;top:50%;transform:translateY(-50%);}
+#apresentacao-tela .ap-ind{position:absolute;bottom:10px;right:12px;z-index:2;color:#C9A84C;background:rgba(0,0,0,.35);padding:3px 12px;border-radius:12px;font:600 13px/1.4 Arial,sans-serif;letter-spacing:1px;}
 /* ── Modal de login ── */
 .login-modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:300;align-items:center;justify-content:center;padding:24px;}
 .login-modal-ov.open{display:flex;}
@@ -2073,6 +2084,7 @@ body.light-mode .mi-conv-nota{color:rgba(14,26,8,.6);}
             <div style="font-weight:600;">🎯 Metas do mês</div>
             <div style="font-size:10px;color:var(--cr3,#aaa);margin-top:3px;">Bônus, desafios e regras</div>
           </button>
+          <button onclick="fecharMenuPptx();abrirApresentacaoNaTela('metas')" style="display:block;width:100%;text-align:left;padding:10px 14px 10px 30px;background:transparent;border:none;color:var(--ou,#c9a84c);font-size:12px;font-weight:600;cursor:pointer;border-bottom:1px solid rgba(201,168,76,.2);font-family:inherit;" onmouseover="this.style.background='rgba(201,168,76,.10)'" onmouseout="this.style.background='transparent'">🎬 Apresentar na tela</button>
           <button onclick="fecharMenuPptx();gerarFolhaBonus()" style="display:block;width:100%;text-align:left;padding:12px 14px;background:transparent;border:none;color:var(--cr1,#fff);font-size:13px;cursor:pointer;font-family:inherit;" onmouseover="this.style.background='rgba(201,168,76,.10)'" onmouseout="this.style.background='transparent'">
             <div style="font-weight:600;">🧾 Folha de Bônus</div>
             <div style="font-size:10px;color:var(--cr3,#aaa);margin-top:3px;">Lista impressa pra entregar às vendedoras</div>
@@ -2082,6 +2094,7 @@ body.light-mode .mi-conv-nota{color:rgba(14,26,8,.6);}
             <div style="font-weight:600;">📊 Fechamento do mês</div>
             <div style="font-size:10px;color:var(--cr3,#aaa);margin-top:3px;">Resultados, ranking e insights</div>
           </button>
+          <button onclick="fecharMenuPptx();abrirApresentacaoNaTela('fechamento')" style="display:block;width:100%;text-align:left;padding:10px 14px 10px 30px;background:transparent;border:none;color:var(--ou,#c9a84c);font-size:12px;font-weight:600;cursor:pointer;border-bottom:1px solid rgba(201,168,76,.2);font-family:inherit;" onmouseover="this.style.background='rgba(201,168,76,.10)'" onmouseout="this.style.background='transparent'">🎬 Apresentar na tela</button>
           <button onclick="fecharMenuPptx();gerarListaBonus()" style="display:block;width:100%;text-align:left;padding:12px 14px;background:transparent;border:none;color:var(--cr1,#fff);font-size:13px;cursor:pointer;font-family:inherit;" onmouseover="this.style.background='rgba(201,168,76,.10)'" onmouseout="this.style.background='transparent'">
             <div style="font-weight:600;">💰 Lista de Bônus</div>
             <div style="font-size:10px;color:var(--cr3,#aaa);margin-top:3px;">Quem ganhou e quanto pagar — pro financeiro</div>
@@ -5780,7 +5793,7 @@ Responda APENAS em JSON válido, sem markdown:
   }
 }
 
-async function gerarApresentacaoMes() {
+async function gerarApresentacaoMes(naTela) {
   const btn = document.getElementById('btn-gerar-pptx');
   if(btn){btn.disabled=true;btn.textContent='⏳ Gerando...';}
 
@@ -5880,7 +5893,7 @@ async function gerarApresentacaoMes() {
       s.addShape('rect',{x:0,y:7.37,w:'100%',h:0.13,fill:{color:C.ouro},line:{color:C.ouro,width:0}});
     }
 
-    const pptx = new PptxGenJS();
+    const pptx = naTela ? new SlidesTela() : new PptxGenJS();
     pptx.layout='LAYOUT_WIDE';
 
     // ════ S1 CAPA ════
@@ -6126,6 +6139,8 @@ async function gerarApresentacaoMes() {
     s.addText(chamadaS9,{x:0.5,y:4.6,w:12.33,h:0.5,fontSize:14,bold:true,color:C.ouro,align:'center',charSpacing:2,fontFace:'Calibri'});
     s.addText('JUNTOS SOMOS MAIS FORTES',{x:0.5,y:5.4,w:12.33,h:0.7,fontSize:24,bold:true,italic:true,color:C.ouro2,align:'center',charSpacing:6,fontFace:'Calibri'});
     s.addText(`LORETTO SCARPA  —  EQUIPE DE VENDAS ${ANO}`,{x:0.5,y:6.85,w:12.33,h:0.3,fontSize:11,color:C.ouro3,align:'center',charSpacing:4,fontFace:'Calibri'});}
+
+    if(naTela) return mostrarSlidesNaTela(pptx.slides);
 
     // Download
     const nomeArq=`Loretto_Scarpa_${MES}_${ANO}.pptx`;
@@ -6727,8 +6742,137 @@ document.addEventListener('click',function(e){
   if(w && !w.contains(e.target)) fecharMenuPptx();
 });
 
+// ══ MODO APRESENTAÇÃO NA TELA ══
+// Os slides da tela são os MESMOS do .pptx: gerarApresentacaoMes/Metas(true) recebem
+// este gravador no lugar do PptxGenJS, e cada addText/addShape vira um elemento HTML
+// nas mesmas coordenadas (polegadas, 13,33×7,5). Um cálculo e um layout, dois destinos.
+function SlidesTela(){ this.slides=[]; }
+SlidesTela.prototype.addSlide=function(){
+  const s={background:null,itens:[],
+    addText(t,o){this.itens.push({texto:String(t),o:o||{}});},
+    addShape(tipo,o){this.itens.push({tipo,o:o||{}});}};
+  this.slides.push(s);
+  return s;
+};
+
+function abrirApresentacaoNaTela(qual){
+  return qual==='metas' ? gerarApresentacaoMetas(true) : gerarApresentacaoMes(true);
+}
+
+const AP_IN=96, AP_PT=96/72;  // 1 polegada = 96px; 1pt = 4/3 px → palco 1280×720
+function itemSlideTela(it){
+  const o=it.o, d=document.createElement('div');
+  const med=v=>typeof v==='string'?v:((v||0)*AP_IN)+'px';
+  let st=`left:${med(o.x)};top:${med(o.y)};width:${med(o.w)};height:${med(o.h)};`;
+  if(it.tipo==='line'){
+    st+=`height:0;border-top:${(o.line?.width||1)*AP_PT}px solid #${o.line?.color||'000000'};`;
+  } else if(it.tipo){
+    if(o.fill?.color) st+=`background:#${o.fill.color};`;
+    if(o.line?.width) st+=`box-shadow:inset 0 0 0 ${o.line.width*AP_PT}px #${o.line.color};`;
+    if(it.tipo==='ellipse') st+='border-radius:50%;';
+  } else {
+    // Padrões do PptxGenJS: centralizado na vertical, 12pt, preto, margem 0,1"×0,05"
+    const va={top:'flex-start',bottom:'flex-end'}[o.valign]||'center';
+    st+=`display:flex;flex-direction:column;justify-content:${va};text-align:${o.align||'left'};`
+      +`font-size:${(o.fontSize||12)*AP_PT}px;color:#${o.color||'000000'};font-weight:${o.bold?700:400};`
+      +`font-style:${o.italic?'italic':'normal'};letter-spacing:${(o.charSpacing||0)*AP_PT}px;`
+      +`padding:${0.05*AP_IN}px ${0.1*AP_IN}px;`;
+    const sp=document.createElement('span');
+    sp.textContent=it.texto;
+    d.appendChild(sp);
+  }
+  d.className='ap-i';
+  d.style.cssText=st;
+  return d;
+}
+
+// Sem Calibri (celular, Linux) a fonte reserva é mais larga e títulos de uma linha quebram
+// em duas e estouram a caixa. Encolhe só esses, até voltar ao nº de linhas do pptx.
+function ajustarTextosSlide(sec){
+  if(sec.dataset.ajustado) return;
+  sec.dataset.ajustado='1';
+  sec.querySelectorAll('.ap-i>span').forEach(sp=>{
+    const d=sp.parentNode, linhas=sp.textContent.split('\n').length;
+    let fs=parseFloat(d.style.fontSize);
+    const min=fs*0.5;
+    const estoura=()=>d.scrollWidth>d.clientWidth+1 ||
+      (Math.round(sp.offsetHeight/(fs*1.15))>linhas && d.scrollHeight>d.clientHeight+1);
+    while(estoura() && fs>min){ fs*=0.92; d.style.fontSize=fs+'px'; }
+  });
+}
+
+function mostrarSlidesNaTela(slides){
+  fecharApresentacaoNaTela();
+  const ov=document.createElement('div');
+  ov.id='apresentacao-tela';
+  ov.tabIndex=-1;
+  slides.forEach(s=>{
+    const sec=document.createElement('section');
+    sec.className='slide-ap';
+    sec.style.background='#'+(s.background?.color||'1A3A2A');
+    s.itens.forEach(it=>sec.appendChild(itemSlideTela(it)));
+    ov.appendChild(sec);
+  });
+  ov.insertAdjacentHTML('beforeend',
+    '<button class="ap-btn ap-x" title="Sair (Esc)">✕</button>'+
+    '<button class="ap-btn ap-ant" title="Anterior (←)">‹</button>'+
+    '<button class="ap-btn ap-prox" title="Próximo (→)">›</button>'+
+    '<div class="ap-ind"></div>');
+  document.body.appendChild(ov);
+
+  const secs=[...ov.querySelectorAll('.slide-ap')];
+  let atual=0;
+  const ir=n=>{
+    atual=Math.max(0,Math.min(secs.length-1,n));
+    secs.forEach((s,i)=>s.classList.toggle('ativo',i===atual));
+    ajustarTextosSlide(secs[atual]);
+    ov.querySelector('.ap-ind').textContent=`${atual+1}/${secs.length}`;
+  };
+  // Mede o próprio overlay (e não innerWidth): no desktop o app roda com html{zoom:1.2}
+  const escala=()=>ov.style.setProperty('--ap-k',Math.min(ov.clientWidth/1280,ov.clientHeight/720));
+  const tecla=e=>{
+    if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown'){e.preventDefault();ir(atual+1);}
+    else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();ir(atual-1);}
+    else if(e.key==='Escape') fecharApresentacaoNaTela();
+  };
+  // Esc dentro do fullscreen só sai do fullscreen (o navegador engole a tecla) — então fecha junto
+  const saiuFull=()=>{ if(!document.fullscreenElement && !document.webkitFullscreenElement) fecharApresentacaoNaTela(); };
+  let x0=null;
+  ov.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+  ov.addEventListener('touchend',e=>{
+    if(x0===null) return;
+    const dx=e.changedTouches[0].clientX-x0; x0=null;
+    if(Math.abs(dx)>40) ir(atual+(dx<0?1:-1));
+  });
+  ov.querySelector('.ap-x').onclick=fecharApresentacaoNaTela;
+  ov.querySelector('.ap-ant').onclick=()=>ir(atual-1);
+  ov.querySelector('.ap-prox').onclick=()=>ir(atual+1);
+  addEventListener('resize',escala);
+  addEventListener('keydown',tecla);
+  document.addEventListener('fullscreenchange',saiuFull);
+  document.addEventListener('webkitfullscreenchange',saiuFull);
+  ov._limpar=()=>{
+    removeEventListener('resize',escala);
+    removeEventListener('keydown',tecla);
+    document.removeEventListener('fullscreenchange',saiuFull);
+    document.removeEventListener('webkitfullscreenchange',saiuFull);
+  };
+  escala(); ir(0); ov.focus();
+  // iPhone não tem fullscreen de elemento: aí fica só o overlay cobrindo a tela, que já serve
+  try{ const p=(ov.requestFullscreen||ov.webkitRequestFullscreen)?.call(ov); p?.catch?.(()=>{}); }catch(e){}
+}
+
+function fecharApresentacaoNaTela(){
+  const ov=document.getElementById('apresentacao-tela');
+  if(!ov) return;
+  ov._limpar();
+  ov.remove();
+  if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  else if(document.webkitFullscreenElement) document.webkitExitFullscreen?.();
+}
+
 // ══ APRESENTAÇÃO DE METAS DO MÊS ══
-async function gerarApresentacaoMetas() {
+async function gerarApresentacaoMetas(naTela) {
   const btn = document.getElementById('btn-gerar-pptx');
   if(btn){btn.disabled=true;btn.innerHTML='⏳ Gerando...';}
 
@@ -6805,7 +6949,7 @@ async function gerarApresentacaoMetas() {
       s.addShape('rect',{x:0,y:7.37,w:'100%',h:0.13,fill:{color:C.ouro},line:{color:C.ouro,width:0}});
     }
 
-    const pptx = new PptxGenJS();
+    const pptx = naTela ? new SlidesTela() : new PptxGenJS();
     pptx.layout = 'LAYOUT_WIDE';
 
     // ════ S1 CAPA ════
@@ -7094,6 +7238,8 @@ async function gerarApresentacaoMetas() {
     s.addText('SUPERAR LIMITES!',{x:0.5,y:3.85,w:12.3,h:1.0,fontSize:60,bold:true,color:C.ouro,align:'center',fontFace:'Calibri'});
     s.addText(`${sapHiper} sapatos. R$ ${TOTAL_MAX.toLocaleString('pt-BR')},00 em bônus. Vamos juntas!`,{x:0.5,y:5.1,w:12.3,h:0.6,fontSize:20,italic:true,color:C.ouro2,align:'center',fontFace:'Calibri'});
     s.addText(`LORETTO  SCARPA  •  EQUIPE  DE  VENDAS  •  ${MES}  ${ANO}`,{x:0.5,y:6.92,w:12.3,h:0.34,fontSize:12,bold:true,color:C.ouro,charSpacing:4,align:'center',fontFace:'Calibri'});}
+
+    if(naTela) return mostrarSlidesNaTela(pptx.slides);
 
     const nomeArq = `Loretto_Scarpa_Metas_${MESES_NOMES[mesAtivo-1]}${ANO}.pptx`;
     await pptx.writeFile({fileName: nomeArq});
